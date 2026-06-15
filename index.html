@@ -1,0 +1,268 @@
+[ai_studio_code (2).html](https://github.com/user-attachments/files/28956228/ai_studio_code.2.html)
+# Study-schedule<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow AI - Priority Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary-text: #2d3436;
+            --secondary-text: #636e72;
+            --accent-color: #0984e3;
+            --gold-color: #f1c40f;
+            --border-radius: 16px;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary-text);
+            margin: 0; padding: 0;
+            display: flex; justify-content: center;
+        }
+
+        /* ログイン画面 */
+        #loginOverlay {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: var(--bg-color);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 1000;
+        }
+
+        .login-card {
+            background: white; padding: 40px; border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05); text-align: center;
+            width: 85%; max-width: 320px;
+        }
+
+        /* メインコンテンツ */
+        #appContent { display: none; width: 100%; max-width: 600px; padding: 40px 20px; }
+
+        header { text-align: center; margin-bottom: 40px; }
+        h1 { font-weight: 300; letter-spacing: 4px; font-size: 1.5rem; margin: 0; }
+
+        .section-label {
+            font-size: 0.75rem; font-weight: 600; color: var(--secondary-text);
+            text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 15px; display: block;
+        }
+
+        .card {
+            background: var(--card-bg); border-radius: var(--border-radius);
+            padding: 25px; box-shadow: var(--shadow); margin-bottom: 30px;
+        }
+
+        /* 優先順位リスト */
+        .task-item {
+            display: flex; align-items: center; padding: 20px 0;
+            border-bottom: 1px solid #f1f1f1;
+            position: relative;
+        }
+        .task-item:last-child { border-bottom: none; }
+
+        /* 順位バッジ */
+        .rank-badge {
+            font-size: 0.8rem; font-weight: 700;
+            background: #eee; color: #888;
+            width: 40px; height: 40px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; margin-right: 15px;
+            flex-shrink: 0;
+        }
+        /* 1位の特別スタイル */
+        .task-item:first-child .rank-badge {
+            background: var(--accent-color);
+            color: white;
+            box-shadow: 0 4px 10px rgba(9, 132, 227, 0.3);
+        }
+        .task-item:first-child {
+            background: linear-gradient(to right, #ffffff, #f0f7ff);
+            margin: 0 -10px; padding: 20px 10px; border-radius: 12px;
+        }
+
+        .task-info { flex-grow: 1; }
+        .task-info h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+        .tag {
+            font-size: 0.65rem; padding: 3px 8px; border-radius: 12px;
+            background: #f0f2f5; margin-left: 8px; font-weight: 400;
+            color: var(--secondary-text);
+        }
+
+        .input-group { display: flex; flex-direction: column; gap: 15px; }
+        input, select {
+            padding: 14px; border: 1px solid #e0e0e0; border-radius: 10px;
+            font-size: 0.95rem; background: #fafafa; outline: none; width: 100%; box-sizing: border-box;
+        }
+        input:focus { border-color: var(--accent-color); background: #fff; }
+
+        .ai-active { background-color: var(--predict-highlight) !important; border-color: var(--accent-color); }
+
+        .add-btn {
+            background: var(--primary-text); color: white; border: none;
+            padding: 16px; border-radius: 10px; font-weight: 500; cursor: pointer;
+            width: 100%;
+        }
+        .check-btn {
+            background: none; border: none; cursor: pointer; font-size: 1.2rem; color: #ddd; padding: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="login-card">
+        <h2 style="font-weight:300; margin-bottom:20px;">Private Flow</h2>
+        <input type="password" id="passInput" placeholder="Password" style="text-align:center; margin-bottom:20px;">
+        <button class="add-btn" onclick="checkPassword()">認証して入室</button>
+    </div>
+</div>
+
+<div id="appContent">
+    <header><h1>STUDY FLOW</h1></header>
+
+    <span class="section-label">AIが選んだ今日の優先順位</span>
+    <div class="card" id="taskList"></div>
+
+    <span class="section-label">新しい課題を記録</span>
+    <div class="card">
+        <div class="input-group">
+            <input type="text" id="taskName" placeholder="課題名を入力" oninput="predictSubject()">
+            <div style="display: flex; gap: 10px;">
+                <select id="subjectSelect" style="flex: 1;">
+                    <option value="その他">科目を選択</option>
+                    <option value="数学">数学</option>
+                    <option value="英語">英語</option>
+                    <option value="国語">国語</option>
+                    <option value="化学基礎">化学基礎</option>
+                    <option value="生物基礎">生物基礎</option>
+                    <option value="物理基礎">物理基礎</option>
+                    <option value="情報">情報</option>
+                    <option value="歴史総合">歴史総合</option>
+                    <option value="公共">公共</option>
+                    <option value="保健体育">保健体育</option>
+                    <option value="音楽">音楽</option>
+                    <option value="探究">探究</option>
+                </select>
+                <input type="date" id="deadline" style="flex: 1;">
+            </div>
+            <button class="add-btn" onclick="saveTask()">AIスケジュールに追加</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SECRET_PASS = "Gg1723939";
+
+    // 科目別の重要度（時間割の多さに基づくAIスコア用）
+    const subjectImportance = {
+        '数学': 1.5, '英語': 1.5, '国語': 1.3,
+        '化学基礎': 1.1, '生物基礎': 1.1, '物理基礎': 1.1,
+        '歴史総合': 1.0, '公共': 1.0, '情報': 0.8,
+        '保健体育': 0.6, '音楽': 0.5, '探究': 0.5, 'その他': 0.5
+    };
+
+    const predictDict = {
+        '数学': ['ワーク', '計算', 'チャート', '数'],
+        '英語': ['単語', 'Lesson', '英訳', '英語'],
+        '国語': ['漢字', '古文', '漢文', '現代文'],
+        '化学基礎': ['モル', 'mol', '実験', '化学'],
+        '生物基礎': ['細胞', '生物', 'DNA'],
+        '物理基礎': ['物理', '力学'],
+        '情報': ['プログラム', 'パソコン', 'データ']
+    };
+
+    function checkPassword() {
+        if (document.getElementById('passInput').value === SECRET_PASS) {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('appContent').style.display = 'block';
+            initApp();
+        } else { alert('パスワードが違います'); }
+    }
+
+    let tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
+
+    function initApp() {
+        document.getElementById('deadline').value = new Date().toISOString().split('T')[0];
+        renderTasks();
+    }
+
+    function predictSubject() {
+        const name = document.getElementById('taskName').value;
+        const select = document.getElementById('subjectSelect');
+        for (const [subj, keys] of Object.entries(predictDict)) {
+            if (keys.some(k => name.includes(k))) {
+                select.value = subj; select.classList.add('ai-active'); return;
+            }
+        }
+        select.classList.remove('ai-active');
+    }
+
+    function saveTask() {
+        const name = document.getElementById('taskName').value;
+        const subject = document.getElementById('subjectSelect').value;
+        const deadline = document.getElementById('deadline').value;
+        if (!name) return;
+        tasks.push({ id: Date.now(), name, subject, deadline });
+        localStorage.setItem('myTasks', JSON.stringify(tasks));
+        document.getElementById('taskName').value = '';
+        renderTasks();
+    }
+
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        localStorage.setItem('myTasks', JSON.stringify(tasks));
+        renderTasks();
+    }
+
+    // AIによる優先スコア計算
+    function calculatePriorityScore(task) {
+        const diff = new Date(task.deadline) - new Date(new Date().setHours(0,0,0,0));
+        const daysLeft = Math.ceil(diff / (1000 * 60 * 60 * 24));
+        
+        // 基本スコア：残り日数が少ないほど高得点 (100点満点ベース)
+        let timeScore = (20 - daysLeft) * 5; 
+        if (daysLeft <= 0) timeScore = 200; // 期限切れは最優先
+        
+        // 科目重み：授業数が多い科目は課題も重いと予測
+        const weight = subjectImportance[task.subject] || 1.0;
+        
+        return timeScore * weight;
+    }
+
+    function renderTasks() {
+        const list = document.getElementById('taskList');
+        if (tasks.length === 0) {
+            list.innerHTML = '<p style="text-align:center; color:#999; font-size:0.9rem;">タスクはありません。自由な時間です！</p>';
+            return;
+        }
+
+        // AIスコアでソート
+        const sorted = tasks.map(t => ({ ...t, score: calculatePriorityScore(t) }))
+                             .sort((a, b) => b.score - a.score);
+
+        list.innerHTML = sorted.map((t, index) => {
+            const diff = new Date(t.deadline) - new Date(new Date().setHours(0,0,0,0));
+            const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+            const dayText = days === 0 ? "今日まで" : (days < 0 ? "期限切れ" : `あと ${days} 日`);
+            const urgentStyle = days <= 1 ? "color:#d63031; font-weight:bold;" : "";
+
+            return `
+                <div class="task-item">
+                    <div class="rank-badge">${index + 1}</div>
+                    <div class="task-info">
+                        <h3>${t.name}<span class="tag">${t.subject}</span></h3>
+                        <p style="${urgentStyle}">${dayText} (${t.deadline})</p>
+                    </div>
+                    <button class="check-btn" onclick="deleteTask(${t.id})">✓</button>
+                </div>
+            `;
+        }).join('');
+    }
+</script>
+
+</body>
+</html>
