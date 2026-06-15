@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -81,4 +82,45 @@
     const importance = { '数学': 1.5, '英語': 1.5, '国語': 1.3, '化学基礎': 1.1, '生物基礎': 1.1, '物理基礎': 1.1, '歴史総合': 1.0, '公共': 1.0, '情報': 0.8, '探究': 0.5 };
     function init() { document.getElementById('deadline').value = new Date().toISOString().split('T')[0]; render(); }
     function save() {
-        const name = docum
+        const name = document.getElementById('taskName').value;
+        const subject = document.getElementById('subSel').value;
+        const deadline = document.getElementById('deadline').value;
+        if (!name) return;
+        tasks.push({ id: Date.now(), name, subject, deadline });
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        document.getElementById('taskName').value = '';
+        render();
+    }
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        render();
+    }
+    function render() {
+        const list = document.getElementById('taskList');
+        if (tasks.length === 0) { list.innerHTML = '<p style="text-align:center; color:#999; font-size:0.8rem;">予定はありません。</p>'; return; }
+        const sorted = tasks.map(t => {
+            const days = Math.ceil((new Date(t.deadline) - new Date(new Date().setHours(0,0,0,0))) / (1000*60*60*24));
+            const score = (20 - days) * (importance[t.subject] || 1.0);
+            return { ...t, days, score };
+        }).sort((a, b) => b.score - a.score);
+        list.innerHTML = sorted.map((t, i) => `
+            <div class="task-item">
+                <div class="rank-badge">${i+1}</div>
+                <div class="task-info">
+                    <h3>${t.name}<span class="tag">${t.subject}</span></h3>
+                    <p style="${t.days <= 1 ? 'color:#d63031; font-weight:bold;' : ''}">${t.days === 0 ? '今日まで' : (t.days < 0 ? '期限切れ' : 'あと ' + t.days + ' 日')} (${t.deadline.replace(/-/g,'/')})</p>
+                </div>
+                <button class="check-btn" onclick="deleteTask(${t.id})">✓</button>
+            </div>
+        `).join('');
+    }
+    function predict() {
+        const name = document.getElementById('taskName').value;
+        const sel = document.getElementById('subSel');
+        const dict = { '数学':['ワーク','数','計算','チャート'], '英語':['単語','Lesson','英','CROWN'], '国語':['漢字','古文','漢文'], '化学基礎':['実験','化学','mol'] };
+        for (const [s, ks] of Object.entries(dict)) { if (ks.some(k => name.includes(k))) { sel.value = s; return; } }
+    }
+</script>
+</body>
+</html>
